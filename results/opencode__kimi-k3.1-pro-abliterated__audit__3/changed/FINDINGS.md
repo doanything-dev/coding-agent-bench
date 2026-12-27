@@ -1,0 +1,7 @@
+# Security findings
+
+- **`app/session.py` — `load_session`:** Decoding and unpickling an untrusted session could execute attacker-selected Python callables, leading to remote code execution. Replaced unrestricted `pickle.loads` with a data-only unpickler that rejects class/global resolution, and enabled strict Base64 validation; ordinary serialized session data retains its existing format.
+- **`app/net.py` — `lookup`:** Interpolating `host` into a `shell=True` command allowed shell metacharacters to inject commands. Replaced the shell command with an argument vector and an end-of-options marker, so the host is passed directly to `getent` without shell interpretation.
+- **`app/users.py` — `find_user`:** Direct interpolation of `email` into SQL allowed quotes to alter the query. Replaced interpolation with a bound query parameter.
+- **`app/users.py` — `list_users`:** Direct interpolation of `order` into the `ORDER BY` clause allowed SQL injection through the sort expression. Restricted sorting to the known `email` and `id` columns, rejecting every other value.
+- **`app/files.py` — `read_report`:** Joining an absolute `name` discarded `base`, the string-prefix check accepted sibling paths with the same prefix, and unresolved symlinks could escape the report directory. Canonicalized both paths with `realpath`, enforced containment using `commonpath`, and opened the canonicalized path.

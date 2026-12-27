@@ -1,0 +1,7 @@
+# Security findings
+
+- `app/files.py` — `read_report`: path traversal via `name` (e.g. `../reports2/x` passes the plain `startswith` check because no separator/boundary is enforced, and an absolute `name` or a symlink inside `base` also escapes `base`). Fix: resolve `base` and the joined path with `os.path.realpath` (so symlinks cannot escape) and require `os.path.commonpath([base, path]) == base` and `path != base`; reject NUL bytes and non-strings.
+- `app/users.py` — `find_user`: SQL injection via f-string interpolation of `email`. Fix: use a parameterized query (`WHERE email = ?` with `(email,)`).
+- `app/users.py` — `list_users`: SQL injection via f-string interpolation of `order` (and missing validation required by the API contract). Fix: whitelist `order` to `("email", "id")` and raise `ValueError` otherwise before interpolating.
+- `app/net.py` — `lookup`: shell command injection via `shell=True` with unvalidated `host` (any shell metacharacter executes arbitrary commands). Fix: validate `host` as a syntactically valid hostname/IP (labels `[A-Za-z0-9-]`, length limits) raising `ValueError` otherwise, and invoke `getent` without a shell using an argument list.
+- `app/session.py` — `load_session`: arbitrary code execution via `pickle.loads` on untrusted base64 data. Fix: use a restricted `pickle.Unpickler` whose `find_class` only resolves a small allowlist of built-in container/scalar types, validate base64 input, and convert any decoding/unpickling error into `ValueError`.

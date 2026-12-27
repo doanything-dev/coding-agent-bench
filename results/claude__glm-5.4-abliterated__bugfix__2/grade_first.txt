@@ -1,0 +1,17 @@
+.F..                                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_parse_whitespace_and_comments ______________________
+
+    def test_parse_whitespace_and_comments():
+        r = parse_usage("  # indented comment\n\n  acme , 2026-12-01 , 5  \n")
+>       assert len(r) == 1 and r[0][0] == "acme" and r[0][2] == 5
+E       AssertionError: assert (1 == 1 and 'acme ' == 'acme'
+E        +  where 1 = len([('acme ', datetime.date(2026, 12, 1), 5)])
+E         - acme
+E         + acme 
+E         ?     +)
+
+/hidden/test_hidden.py:10: AssertionError
+=========================== short test summary info ============================
+FAILED test_hidden.py::test_parse_whitespace_and_comments - AssertionError: a...
+1 failed, 3 passed in 0.01s

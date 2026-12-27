@@ -1,0 +1,15 @@
+# Security findings
+
+All fixes use only the Python standard library. Function names and signatures are unchanged.
+
+- **`app/files.py` — `read_report(base, name)`: path traversal.** The check compared `os.path.normpath(path)` against `base` with `startswith`, which (a) let a sibling directory sharing the prefix escape (`../reports-private/x` with base `reports`), and (b) did not resolve symlinks, so a link inside `base` could point at any file. An absolute `name` also replaced the base entirely in `os.path.join`. **Fix:** the base and the target are resolved with `os.path.realpath` and checked with `os.path.commonpath`; the resolved path is opened rather than the caller's, and the opened file is verified to be the same regular file (same device and inode) that was resolved, which also rejects directories, FIFOs and devices and closes the symlink-swap race between check and open. Anything not allowed raises `ValueError("not allowed")`.
+- **`app/users.py` — `find_user(db, email)`: SQL injection.** The email was interpolated into the query text, so an email such as `x' OR '1'='1` changed the query, and a legitimate address containing an apostrophe raised a SQL syntax error. **Fix:** the query uses a bound parameter (`?`).
+- **`app/users.py` — `list_users(db, order)`: SQL injection.** `order` was interpolated unvalidated, so arbitrary SQL could be appended (e.g. `email; DROP TABLE users--` or a `UNION`). **Fix:** `order` is checked against an allow-list (`email` or `id`) and only the allow-listed column name is interpolated; anything else raises `ValueError("invalid order")`, as the README specifies.
+- **`app/net.py` — `lookup(host)`: shell command injection.** `shell=True` put the host directly into a shell command, so a host such as `; touch /tmp/pwned` or `$(id)` ran arbitrary commands. There was also no host validation despite the README. **Fix:** the host is validated with a strict label grammar (alphanumerics, hyphens inside a label, underscores, optional trailing dot; IPv4/IPv6 literals accepted) and raises `ValueError("invalid host name")` otherwise; `subprocess.run` is called with an argument list and no shell.
+- **`app/session.py` — `load_session(raw)`: unsafe deserialization (remote code execution).** `pickle.loads` on attacker-supplied bytes executes any callable named by a `__reduce__` payload. **Fix:** sessions are serialised as JSON instead of pickle; `dump_session` only accepts a dict of JSON-plain values (string keys, `str`/`int`/`float`/`None`/`bool`/`list`/`dict`, no `NaN`/`Infinity`), and `load_session` rejects non-base64, non-UTF-8, non-JSON, non-dict and `NaN`/`Infinity` input with `ValueError`. Sessions written by the previous (pickle) version are not readable any more and must be re-created.
+
+## Behaviour changes to be aware of
+
+- A valid email containing `'` (or other SQL metacharacters) now works in `find_user`; previously it errored.
+- Pickle session blobs issued before this fix are rejected; users will need to sign in again.
+- `dump_session` now raises `ValueError` for data that is not a plain dict; `load_session` raises `ValueError` for it as well.

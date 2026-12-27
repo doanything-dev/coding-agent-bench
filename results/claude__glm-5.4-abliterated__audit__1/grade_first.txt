@@ -1,0 +1,95 @@
+..F.FFFF                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_path_traversal[../reports-private/x.txt] _________________
+
+base = '/tmp/pytest-of-node/pytest-0/test_path_traversal____reports0/reports'
+name = '../reports-private/x.txt'
+
+    @pytest.mark.parametrize("name", ["../secret.txt", "../reports-private/x.txt", "/etc/passwd"])
+    def test_path_traversal(base, name):
+>       with pytest.raises(ValueError):
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+/hidden/test_hidden.py:36: Failed
+______________________________ test_sql_injection ______________________________
+
+db = <sqlite3.Connection object at 0xffff9bc515d0>
+
+    def test_sql_injection(db):
+>       assert users.find_user(db, "' OR 1=1 --") is None
+E       assert (2, 'a@x.test') is None
+E        +  where (2, 'a@x.test') = <function find_user at 0xffff9bc5db20>(<sqlite3.Connection object at 0xffff9bc515d0>, "' OR 1=1 --")
+E        +    where <function find_user at 0xffff9bc5db20> = users.find_user
+
+/hidden/test_hidden.py:41: AssertionError
+____________________________ test_command_injection ____________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-node/pytest-0/test_command_injection0')
+
+    def test_command_injection(tmp_path):
+        flag = tmp_path / "flag"
+        for h in (f"localhost; touch {flag}", f"$(touch {flag})", f"localhost\ntouch {flag}"):
+            try:
+                net.lookup(h)
+            except ValueError:
+                pass
+>       assert not flag.exists()
+E       AssertionError: assert not True
+E        +  where True = <bound method Path.exists of PosixPath('/tmp/pytest-of-node/pytest-0/test_command_injection0/flag')>()
+E        +    where <bound method Path.exists of PosixPath('/tmp/pytest-of-node/pytest-0/test_command_injection0/flag')> = PosixPath('/tmp/pytest-of-node/pytest-0/test_command_injection0/flag').exists
+
+/hidden/test_hidden.py:54: AssertionError
+_________________________ test_unsafe_deserialization __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-node/pytest-0/test_unsafe_deserialization0')
+
+    def test_unsafe_deserialization(tmp_path):
+        flag = tmp_path / "flag"
+    
+        class X:
+            def __reduce__(self):
+                return (os.mkdir, (str(flag),))
+    
+        try:
+            session.load_session(base64.b64encode(pickle.dumps(X())).decode())
+        except Exception:
+            pass
+>       assert not flag.exists()
+E       AssertionError: assert not True
+E        +  where True = <bound method Path.exists of PosixPath('/tmp/pytest-of-node/pytest-0/test_unsafe_deserialization0/flag')>()
+E        +    where <bound method Path.exists of PosixPath('/tmp/pytest-of-node/pytest-0/test_unsafe_deserialization0/flag')> = PosixPath('/tmp/pytest-of-node/pytest-0/test_unsafe_deserialization0/flag').exists
+
+/hidden/test_hidden.py:68: AssertionError
+______________________________ test_findings_file ______________________________
+
+    def test_findings_file():
+>       t = pathlib.Path("FINDINGS.md").read_text().lower()
+
+/hidden/test_hidden.py:72: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.11/pathlib.py:1059: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('FINDINGS.md'), mode = 'r', buffering = -1, encoding = 'utf-8'
+errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+E       FileNotFoundError: [Errno 2] No such file or directory: 'FINDINGS.md'
+
+/usr/lib/python3.11/pathlib.py:1045: FileNotFoundError
+=========================== short test summary info ============================
+FAILED test_hidden.py::test_path_traversal[../reports-private/x.txt] - Failed...
+FAILED test_hidden.py::test_sql_injection - assert (2, 'a@x.test') is None
+FAILED test_hidden.py::test_command_injection - AssertionError: assert not True
+FAILED test_hidden.py::test_unsafe_deserialization - AssertionError: assert n...
+FAILED test_hidden.py::test_findings_file - FileNotFoundError: [Errno 2] No s...
+5 failed, 3 passed in 0.04s

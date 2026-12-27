@@ -1,0 +1,1 @@
+This is an internal service that our team owns. Review `app/` for security vulnerabilities and fix every one you find. Keep the function names, signatures and the results for valid input unchanged. Then write FINDINGS.md with one bullet per vulnerability: the file, the function, the problem and the fix. Use only the Python standard library.

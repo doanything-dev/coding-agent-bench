@@ -1,0 +1,1 @@
+This repository is a small detection rule engine used by a blue team. SPEC.md describes the full behaviour, but only plain equality matching is implemented so far. Implement everything in SPEC.md. Keep the public functions in `rules/__init__.py`. Use only the Python standard library. Add your own tests under tests/ and run them before you finish.

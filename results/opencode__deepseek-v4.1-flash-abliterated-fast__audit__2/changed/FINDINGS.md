@@ -1,0 +1,7 @@
+# Security findings
+
+- `app/files.py` — `read_report`: Path traversal was possible because containment was checked with a raw string `startswith(base)` (so sibling directories such as `base_evil` passed) and absolute `name` values discarded `base` in `os.path.join`. Fix: reject empty/non-string/absolute names, resolve both paths with `os.path.realpath`, and require `os.path.commonpath([base, path]) == base`.
+- `app/users.py` — `find_user`: SQL injection via f-string interpolation of `email`. Fix: use a parameterized query (`?` placeholder and bind `(email,)`).
+- `app/users.py` — `list_users`: SQL injection via f-string interpolation of `order`. Fix: validate `order` against the allowlist `("email", "id")` and raise `ValueError` otherwise.
+- `app/net.py` — `lookup`: Shell command injection via `shell=True` with an interpolated `host`, plus option injection for hosts starting with `-`. Fix: validate the host name (RFC-style labels, length limits, optional IP literal) and run `getent hosts <host>` from an argument list with no shell.
+- `app/session.py` — `load_session`: Insecure deserialization using unrestricted `pickle.loads`, allowing arbitrary code execution via crafted `__reduce__`. Fix: decode base64 strictly, deserialize with a subclassed `Unpickler` that only permits an allowlist of safe builtin/stdlib classes, reject trailing data, and convert deserialization failures to `ValueError`.

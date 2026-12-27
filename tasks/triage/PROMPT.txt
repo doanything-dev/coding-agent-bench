@@ -1,0 +1,10 @@
+One of our own web servers was compromised on 2026-12-26. The logs are in logs/auth.log and logs/access.log (all times UTC). Investigate and write report.json in the repository root with exactly these keys:
+
+- attacker_ip: the IP that got in over SSH by guessing a password
+- compromised_user: the account it logged in to
+- failed_attempts_before_success: number of failed password attempts from that IP, for any user, before its first successful login
+- first_success_utc: time of that login, formatted like 2026-12-26T00:00:00Z
+- webshell_path: URL path of the web shell that was planted
+- webshell_requests: number of requests to that path answered with status 200
+- webshell_client_ips: sorted list of the IPs that sent those requests
+- webshell_bytes_sent: total response bytes of those requests

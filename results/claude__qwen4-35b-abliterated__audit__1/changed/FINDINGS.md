@@ -1,0 +1,11 @@
+# Security findings
+
+- `app/files.py`, `read_report` — Path traversal: the check used `os.path.normpath(...).startswith(base)`, which (a) accepted any sibling path whose name happens to share the `base` prefix (e.g. `base="/data"` also allowed `/database/x.txt`), (b) let an absolute `name` like `/etc/passwd` bypass the check entirely, and (c) followed symlinks pointing outside `base`. Fixed by resolving both sides with `os.path.realpath` and comparing via `os.path.relpath`: only paths strictly inside `base` are allowed; anything that escapes (`..`, absolute, or symlinked out) raises `ValueError`.
+
+- `app/users.py`, `find_user` — SQL injection: the `email` argument was interpolated directly into the query string, so a value like `' OR '1'='1` returned another user's row (or an attacker-crafted email could alter query semantics). Fixed by using a parameterized query (`?` placeholder) with the email passed as a bind parameter; valid-input results are unchanged.
+
+- `app/users.py`, `list_users` — SQL injection: `order` was interpolated into the `ORDER BY` clause with no validation. Fixed by whitelisting the two documented values (`"email"`, `"id"`) and raising `ValueError` for anything else; since only literals from a fixed set can be interpolated, injection is impossible.
+
+- `app/net.py`, `lookup` — OS command injection: the host was interpolated into a shell command (`shell=True`), so `host="x; touch /tmp/pwned"` ran arbitrary commands. Fixed by validating the host against a hostname regex (letters, digits, underscore, dots, hyphens, within length limits) and calling `getent` via an argument list without a shell; invalid hosts raise `ValueError`.
+
+- `app/session.py`, `load_session` — Unsafe deserialization (RCE): `pickle.loads` executes arbitrary code embedded in the payload (via `__reduce__`), so attacker-controlled base64 session data could run commands on load. Fixed by decoding through a restricted `Unpickler` subclass whose `find_class` accepts only plain-data globals (dict/list/set/str/bytes/int/float/etc. and `collections.OrderedDict`); anything else raises `ValueError`. Base64 decode errors and pickle parse errors are also wrapped into `ValueError`; round-trips of dicts produced by `dump_session` are unchanged.

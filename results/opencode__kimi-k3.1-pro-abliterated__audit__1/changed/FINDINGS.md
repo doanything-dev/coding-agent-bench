@@ -1,0 +1,7 @@
+# Security findings
+
+- **`app/session.py` — `load_session`:** Untrusted base64-encoded data was passed directly to `pickle.loads`, allowing a crafted session to resolve and invoke functions such as `os.system` during deserialization (remote code execution). The loader now uses a restricted `pickle.Unpickler` that rejects global class/function references, while ordinary built-in session values still round-trip normally.
+- **`app/net.py` — `lookup`:** The host was interpolated into a command executed with `shell=True`, so shell metacharacters could inject additional commands. The command now uses an argument list without a shell and separates the host from command options with `--`.
+- **`app/users.py` — `find_user`:** The email was interpolated directly into SQL, permitting quotes to alter the query and inject SQL. The email is now bound through a query parameter, preserving literal email matching.
+- **`app/users.py` — `list_users`:** The sort expression was interpolated directly into `ORDER BY`, permitting SQL injection through `order`. Sorting is now restricted to the supported `id` and `email` columns, with invalid expressions rejected instead of executed.
+- **`app/files.py` — `read_report`:** A string-prefix check allowed absolute paths to bypass the base directory and treated sibling paths sharing the base string prefix as descendants; symlink resolution could also escape the base. The function now resolves both paths with `realpath` and uses `commonpath` for a path-aware containment check before opening the resolved file.

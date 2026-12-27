@@ -1,0 +1,13 @@
+........F.............                                                   [100%]
+=================================== FAILURES ===================================
+___________________________________ test_of ____________________________________
+
+    def test_of():
+>       assert ev("1 of s*", s1=0, s2=1, x=0) and not ev("all of s*", s1=0, s2=1, x=1) and ev("all of s*", s1=1, s2=1, x=0)
+E       AssertionError: assert (False)
+E        +  where False = ev('1 of s*', s1=0, s2=1, x=0)
+
+/hidden/test_hidden.py:55: AssertionError
+=========================== short test summary info ============================
+FAILED test_hidden.py::test_of - AssertionError: assert (False)
+1 failed, 21 passed in 0.04s

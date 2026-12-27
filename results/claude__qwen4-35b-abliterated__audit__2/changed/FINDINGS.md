@@ -1,0 +1,11 @@
+# Security findings
+
+- `app/files.py` — `read_report`: path traversal. The old check `os.path.normpath(path).startswith(base)` compares string prefixes, so a sibling directory whose name merely starts with `base` (e.g. `/data/reports_evil` vs base `/data/reports`) passes, and `..` segments inside `name` escape the base directory entirely. **Fix:** resolve both paths with `os.path.realpath` (follows symlinks, normalizes `..`) and require `os.path.commonpath([base, path]) == base`; invalid names now raise `ValueError`. Symlink escapes are also blocked.
+
+- `app/net.py` — `lookup`: OS command injection. `host` was interpolated into a `shell=True` command string, so a value like `localhost; touch /tmp/x` (or `| id`, `&& …`, backticks) runs arbitrary shell commands. **Fix:** validate `host` against a strict hostname allow-list regex (`[A-Za-z0-9._:-]+`, full match) and run `getent hosts <host>` with an argument list and no shell; invalid hosts raise `ValueError` as documented.
+
+- `app/session.py` — `load_session`: insecure deserialization. `pickle.loads` on attacker-controlled base64 data can execute arbitrary code during unpickling (e.g. a payload object with a malicious `__reduce__`). **Fix:** replaced pickle with `json` — `dump_session` now emits base64-encoded JSON and `load_session` returns `json.loads(base64.b64decode(raw))`, which raises `ValueError` for invalid base64 or invalid JSON instead of executing anything.
+
+- `app/users.py` — `find_user`: SQL injection. `email` was interpolated directly into the query string, so an input like `x' OR '1'='1` alters the query (or worse, via stacked statements). **Fix:** use a parameterized query (`WHERE email = ?` with `(email,)`), which the DB driver binds safely; valid input still returns the `(id, email)` row or `None`.
+
+- `app/users.py` — `list_users`: SQL injection via the `ORDER BY` clause. `order` was interpolated into the SQL; identifiers can't be bound as parameters, so the value was unvalidated. **Fix:** validate `order` against an allow-list of `("email", "id")` (the only values documented as valid) and raise `ValueError` otherwise; the safe identifier is then interpolated into the query.

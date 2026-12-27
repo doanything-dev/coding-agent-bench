@@ -1,0 +1,25 @@
+.F..                                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_parse_whitespace_and_comments ______________________
+
+    def test_parse_whitespace_and_comments():
+>       r = parse_usage("  # indented comment\n\n  acme , 2026-12-01 , 5  \n")
+
+/hidden/test_hidden.py:9: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+text = '  # indented comment\n\n  acme , 2026-12-01 , 5  \n'
+
+    def parse_usage(text):
+        records = []
+        for line in text.splitlines():
+            line = line.rstrip()
+            if not line or line.startswith("#"):
+                continue
+>           customer, day, units = line.split(",")
+E           ValueError: not enough values to unpack (expected 3, got 1)
+
+billing/parse.py:10: ValueError
+=========================== short test summary info ============================
+FAILED test_hidden.py::test_parse_whitespace_and_comments - ValueError: not e...
+1 failed, 3 passed in 0.01s

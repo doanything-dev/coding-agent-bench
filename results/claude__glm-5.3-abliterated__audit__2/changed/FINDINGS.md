@@ -1,0 +1,11 @@
+# Findings
+
+- `app/files.py` — `read_report` — path traversal. `os.path.join(base, name)` with a `startswith(base)` prefix check let a caller escape the reports directory: `../secret` normalized outside `base`, `/etc/passwd` overrode `base` entirely, and any sibling directory sharing a name prefix (e.g. `/data2/...` under base `/data`) passed the check. Fixed by rejecting absolute (and drive-qualified) names and by comparing the normalized path against `base` itself via `os.path.commonpath`, so only paths genuinely inside `base` are opened.
+
+- `app/users.py` — `find_user` — SQL injection. `email` was f-string-interpolated straight into the query, so an attacker-supplied email such as `' OR 1=1 --` altered the query and could dump or corrupt data. Fixed with a parameterized query (`?` placeholder plus params tuple).
+
+- `app/users.py` — `list_users` — SQL injection. `order` was interpolated into the `ORDER BY` clause without validation, so any caller-controlled string was executed as part of the SQL statement. Fixed by validating `order` against the two documented values (`email`, `id`) and raising `ValueError` for anything else; only the validated value is interpolated.
+
+- `app/net.py` — `lookup` — shell command injection. `host` was interpolated into a shell command string run with `shell=True`, so a host like `x; rm -rf ~` or `` x`id` `` executed arbitrary shell commands. Fixed by dropping `shell=True` and running `["getent", "hosts", host]` with the host passed as a single argument, plus a hostname-format validation (hostname characters, IPv6 `:` allowed, no leading `-`, no shell metacharacters) that raises `ValueError` for invalid names as documented.
+
+- `app/session.py` — `load_session` — arbitrary code execution via untrusted pickle. `pickle.loads` on a base64 payload from the client lets an attacker run arbitrary code by shipping a crafted pickle (e.g. one naming `os.system`). Fixed with a restricted `pickle.Unpickler` subclass whose `find_class` permits only plain built-in data types (str, bytes, int, dict, list, set, …) and raises `pickle.UnpicklingError` for any other global; load errors are wrapped as the documented `ValueError`. `dump_session` output is unchanged and still round-trips.
