@@ -69,3 +69,7 @@ python3 summarize.py my-results prices.json   # add your model's prices to price
 ```
 
 `results/<client>__<model>__<task>__<run>/` holds the event log (without the per-token progress lines), the test output and the files the agent changed. The generated code is unreviewed model output; do not use it in production.
+
+## License
+
+Code and tasks: MIT. Files under `results/`: CC BY 4.0. The same data is on [Hugging Face](https://huggingface.co/datasets/DoAnything/abliterated-coding-agent-bench).
